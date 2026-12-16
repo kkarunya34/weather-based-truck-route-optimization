@@ -73,8 +73,9 @@ weather-truck-routing/
 ### 1. Clone the Repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
-cd weather-truck-routing
+git clone https://github.com/kkarunya34/weather-based-truck-route-optimization.git
+
+cd weather-based-truck-route-optimization
 ```
 
 ### 2. Backend Setup
