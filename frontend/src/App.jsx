@@ -33,7 +33,9 @@ function App() {
     setResult(null)
 
     try {
-      const response = await axios.get('/api/calculate/', {
+      const response = await axios.get(
+  `${import.meta.env.VITE_API_URL}/api/calculate/`,
+  {
         params: {
           start_lat: startLat,
           start_lon: startLon,
