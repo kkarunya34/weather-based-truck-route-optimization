@@ -15,6 +15,12 @@ import {
 import 'leaflet/dist/leaflet.css'
 import './App.css'
 
+// Render backend URL
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL ||
+  'https://weather-based-truck-route-optimization.onrender.com'
+).replace(/\/+$/, '')
+
 function App() {
   const [startLat, setStartLat] = useState('')
   const [startLon, setStartLon] = useState('')
@@ -34,26 +40,43 @@ function App() {
 
     try {
       const response = await axios.get(
-  `${import.meta.env.VITE_API_URL}/api/calculate/`,
-  {
-        params: {
-          start_lat: startLat,
-          start_lon: startLon,
-          end_lat: endLat,
-          end_lon: endLon,
-        },
-      })
+        `${API_BASE_URL}/api/calculate/`,
+        {
+          params: {
+            start_lat: startLat,
+            start_lon: startLon,
+            end_lat: endLat,
+            end_lon: endLon,
+          },
+          timeout: 60000,
+        }
+      )
 
       setResult(response.data)
 
+      console.log('API Response:', response.data)
       console.log('Route comparison:', response.data.route_comparison)
-      console.log('Number of routes:', response.data.route_comparison?.length)
+      console.log(
+        'Number of routes:',
+        response.data.route_comparison?.length
+      )
 
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-        'Unable to calculate routes. Please check the backend server.'
-      )
+      console.error('API Error:', err)
+
+      if (err.response) {
+        setError(
+          err.response.data?.message ||
+          `Backend error: ${err.response.status} - ${err.response.statusText}`
+        )
+      } else if (err.request) {
+        setError(
+          'Cannot connect to the backend. Check whether Render is running and CORS is configured correctly.'
+        )
+      } else {
+        setError(err.message || 'An unexpected error occurred.')
+      }
+
     } finally {
       setLoading(false)
     }
@@ -84,14 +107,19 @@ function App() {
       <main className="dashboard">
 
         <section className="welcome">
-          <p className="eyebrow">INTELLIGENT TRANSPORTATION</p>
+          <p className="eyebrow">
+            INTELLIGENT TRANSPORTATION
+          </p>
+
           <h1>Weather-Based Truck Routing</h1>
+
           <p>
             Plan routes with live weather information and route comparisons.
           </p>
         </section>
 
         <section className="panel">
+
           <h2>
             <MapPin size={20} /> Plan Your Journey
           </h2>
@@ -104,9 +132,12 @@ function App() {
                 <h3>Starting Location</h3>
 
                 <label>Latitude</label>
+
                 <input
                   type="number"
                   step="any"
+                  min="-90"
+                  max="90"
                   required
                   value={startLat}
                   onChange={(e) => setStartLat(e.target.value)}
@@ -114,9 +145,12 @@ function App() {
                 />
 
                 <label>Longitude</label>
+
                 <input
                   type="number"
                   step="any"
+                  min="-180"
+                  max="180"
                   required
                   value={startLon}
                   onChange={(e) => setStartLon(e.target.value)}
@@ -128,9 +162,12 @@ function App() {
                 <h3>Destination</h3>
 
                 <label>Latitude</label>
+
                 <input
                   type="number"
                   step="any"
+                  min="-90"
+                  max="90"
                   required
                   value={endLat}
                   onChange={(e) => setEndLat(e.target.value)}
@@ -138,9 +175,12 @@ function App() {
                 />
 
                 <label>Longitude</label>
+
                 <input
                   type="number"
                   step="any"
+                  min="-180"
+                  max="180"
                   required
                   value={endLon}
                   onChange={(e) => setEndLon(e.target.value)}
@@ -155,18 +195,27 @@ function App() {
               type="submit"
               disabled={loading}
             >
+
               {loading ? (
                 <LoaderCircle className="spin" size={18} />
               ) : (
                 <Route size={18} />
               )}
 
-              {loading ? 'Calculating Routes...' : 'Calculate Best Route'}
+              {loading
+                ? 'Calculating Routes...'
+                : 'Calculate Best Route'}
+
             </button>
 
           </form>
 
-          {error && <p className="error">{error}</p>}
+          {error && (
+            <p className="error">
+              {error}
+            </p>
+          )}
+
         </section>
 
         {result && (
@@ -176,7 +225,9 @@ function App() {
 
               <div className="metric-card">
                 <Thermometer />
+
                 <span>Temperature</span>
+
                 <strong>
                   {weather?.temperature_2m ?? '--'} °C
                 </strong>
@@ -184,7 +235,9 @@ function App() {
 
               <div className="metric-card">
                 <CloudRain />
+
                 <span>Precipitation</span>
+
                 <strong>
                   {weather?.precipitation ?? '--'} mm
                 </strong>
@@ -192,7 +245,9 @@ function App() {
 
               <div className="metric-card">
                 <Wind />
+
                 <span>Wind Speed</span>
+
                 <strong>
                   {weather?.wind_speed_10m ?? '--'} km/h
                 </strong>
@@ -200,7 +255,9 @@ function App() {
 
               <div className="metric-card">
                 <CloudRain />
+
                 <span>Weather Risk</span>
+
                 <strong>
                   {risk?.risk ?? 'Unknown'}
                 </strong>
@@ -216,28 +273,38 @@ function App() {
                 Route {recommendation?.recommended_route}
               </h3>
 
-              <p>{recommendation?.selection_reason}</p>
+              <p>
+                {recommendation?.selection_reason}
+              </p>
 
               <div className="recommendation-details">
 
                 <span>
                   Distance:
-                  <strong> {recommendation?.distance_km} km</strong>
+                  <strong>
+                    {' '}{recommendation?.distance_km} km
+                  </strong>
                 </span>
 
                 <span>
                   Duration:
-                  <strong> {recommendation?.duration_minutes} min</strong>
+                  <strong>
+                    {' '}{recommendation?.duration_minutes} min
+                  </strong>
                 </span>
 
                 <span>
                   Weather risk:
-                  <strong> {recommendation?.weather_risk}</strong>
+                  <strong>
+                    {' '}{recommendation?.weather_risk}
+                  </strong>
                 </span>
 
               </div>
 
-              <p>{recommendation?.weather_message}</p>
+              <p>
+                {recommendation?.weather_message}
+              </p>
 
             </section>
 
@@ -255,7 +322,10 @@ function App() {
                       className="route-card"
                       key={route.route_number}
                     >
-                      <h3>Route {route.route_number}</h3>
+
+                      <h3>
+                        Route {route.route_number}
+                      </h3>
 
                       <p>
                         Distance: {route.distance_km} km
@@ -296,7 +366,10 @@ function App() {
               <h2>Route Map</h2>
 
               <MapContainer
-                center={[Number(startLat), Number(startLon)]}
+                center={[
+                  Number(startLat),
+                  Number(startLon)
+                ]}
                 zoom={7}
                 className="map"
                 key={`${startLat}-${startLon}-${endLat}-${endLon}`}
@@ -332,6 +405,7 @@ function App() {
         )}
 
       </main>
+
     </div>
   )
 }
