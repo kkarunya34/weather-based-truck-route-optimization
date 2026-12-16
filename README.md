@@ -148,4 +148,10 @@ Development and testing in progress.
 
 ## Author
 
-Developed as a project on Weather-Based Truck Route Optimization.
+## Author
+
+**Karunya K. A.**
+
+Electronics and Communication Engineering Student
+
+GitHub: [kkarunya34](https://github.com/kkarunya34)
